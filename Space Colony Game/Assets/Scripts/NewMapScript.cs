@@ -40,7 +40,7 @@ public class NewMapScript : MonoBehaviour
             shipRB = collision.gameObject.GetComponent<Rigidbody2D>();
 
         
-            if (shipRB.velocity.x < -0.1f)
+            if (shipRB.linearVelocity.x < -0.1f)
             {
               float xPos = ship.position.x;
                 xPos *= -1;
@@ -49,7 +49,7 @@ public class NewMapScript : MonoBehaviour
                 
             }
 
-            if (shipRB.velocity.x > 0.1f)
+            if (shipRB.linearVelocity.x > 0.1f)
             {
                 float xPos = ship.position.x;
                 xPos *= -1;
@@ -57,7 +57,7 @@ public class NewMapScript : MonoBehaviour
                 ship.position = new Vector2(xPos, ship.position.y);
             }
 
-            if (shipRB.velocity.y < -0.1f)
+            if (shipRB.linearVelocity.y < -0.1f)
             {
                 float yPos = ship.position.y;
                 yPos *= -1;
@@ -65,7 +65,7 @@ public class NewMapScript : MonoBehaviour
                 ship.position = new Vector2(ship.position.x, yPos);
             }
 
-            if (shipRB.velocity.y > 0.1f)
+            if (shipRB.linearVelocity.y > 0.1f)
             {
                 float yPos = ship.position.y;
                 yPos *= -1;

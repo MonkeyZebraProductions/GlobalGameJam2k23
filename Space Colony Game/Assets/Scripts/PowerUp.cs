@@ -39,7 +39,6 @@ public class PowerUp : MonoBehaviour
                     player.PotatoBomb();
                     break;
             }
-
             FindObjectOfType<AudioManager>().Play("PowerUp");
             Destroy(gameObject);
         }

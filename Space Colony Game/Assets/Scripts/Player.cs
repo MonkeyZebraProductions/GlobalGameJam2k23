@@ -36,6 +36,9 @@ public class Player : MonoBehaviour
     public TextMeshProUGUI healthText;
     public GameObject DeathScreen;
     public Image tripleShot, energyShield, potatoBomb;
+    public Transform worldSpaceCanvasPivot;
+    private Canvas worldSpaceCanvas;
+    private TextMeshProUGUI PowerUpText;
 
     [Header("Power Ups Stuff")]
     bool tripleShotActive = false, shieldActive = false, hasPotatoBomb = false;
@@ -45,6 +48,7 @@ public class Player : MonoBehaviour
     public GameObject cannon2, cannon3;
     public Transform pivot, pivot2, pivot3;
     float timer;
+    public SpriteRenderer shieldSprite;
 
     [Header("Private Variables")]
     private float vertical, horizontal;
@@ -57,6 +61,7 @@ public class Player : MonoBehaviour
     private CapsuleCollider2D collider;
     private AudioManager audioManager;
     private SpriteRenderer renderer;
+    private Vector2 startPivotPos;
 
     [HideInInspector]
     public int currentHealth;
@@ -66,6 +71,13 @@ public class Player : MonoBehaviour
         rb = GetComponent<Rigidbody2D>();
         collider = GetComponent<CapsuleCollider2D>();
         renderer = GetComponent<SpriteRenderer>();
+        worldSpaceCanvas = GetComponentInChildren<Canvas>();
+
+        if(worldSpaceCanvas != null && worldSpaceCanvas.worldCamera == null)
+        {
+            worldSpaceCanvas.worldCamera = Camera.main;
+        }
+        PowerUpText = worldSpaceCanvas.GetComponentInChildren<TextMeshProUGUI>();
     }
 
     void Start()
@@ -78,6 +90,7 @@ public class Player : MonoBehaviour
         timer = tripleShotDuration;
         startingCamSize = Camera.main.orthographicSize;
 
+        startPivotPos = worldSpaceCanvasPivot.transform.localPosition;
         if (currentHealth > 0)
         {
             audioManager.Play("Jet Engine");
@@ -98,13 +111,10 @@ public class Player : MonoBehaviour
             audioManager.sounds[5].source.Pause();
         }
 
-        if (currentHealth <= 0)
+        if (currentHealth <= 0 && DeathScreen != null)
             Die();
-
-        tripleShot.fillAmount = timer / tripleShotDuration;
         
-        Rotate();
-        Shoot();
+        
         UIElements();
         ShootingTimer();
         VelocityControl();
@@ -121,17 +131,27 @@ public class Player : MonoBehaviour
             TripleShots();
         }
 
-        energyShield.gameObject.SetActive(shieldActive);
-        potatoBomb.gameObject.SetActive(hasPotatoBomb);
-        cannon2.SetActive(tripleShotActive);
-        cannon3.SetActive(tripleShotActive);
-        tripleShot.gameObject.SetActive(tripleShotActive);
+        if(energyShield != null)
+        {
+            energyShield.gameObject.SetActive(shieldActive);
+            shieldSprite.enabled = shieldActive;
+            potatoBomb.gameObject.SetActive(hasPotatoBomb);
+        }
+        if(tripleShot !=null)
+        {
+            tripleShot.fillAmount = timer / tripleShotDuration;
+            cannon2.SetActive(tripleShotActive);
+            cannon3.SetActive(tripleShotActive);
+            tripleShot.gameObject.SetActive(tripleShotActive);
+        }
     }
 
     private void FixedUpdate()
     {
         Movement();
         GravityOfYou();
+        Rotate();
+        Shoot();
     }
 
     void Movement()
@@ -142,9 +162,10 @@ public class Player : MonoBehaviour
         if (vertical == 1)
             rb.AddForce(transform.up * vertical * acceleration);
         else if (vertical == -1)
-            rb.AddForce(rb.velocity * vertical * decelaration);
+            rb.AddForce(rb.linearVelocity * vertical * decelaration);
 
-        velocity = rb.velocity.magnitude;
+        velocity = rb.linearVelocity.magnitude;
+        
     }
 
     void GravityOfYou()
@@ -167,6 +188,7 @@ public class Player : MonoBehaviour
     void Rotate()
     {
         transform.Rotate(0f, 0f, -horizontal * rotationSpeed);
+        worldSpaceCanvasPivot.transform.rotation = Quaternion.identity;        
     }
 
     void Shoot()
@@ -212,9 +234,12 @@ public class Player : MonoBehaviour
     {
         Instantiate(explosion.gameObject, transform.position - Vector3.one, explosion.transform.rotation);
         audioManager.PlayRandomExlposion();
-        DeathScreen.SetActive(true);
-        //game over
-        Destroy(gameObject);
+        if(DeathScreen  != null)
+        {
+            DeathScreen.SetActive(true);
+            //game over
+            Destroy(gameObject);
+        }
     }
 
     IEnumerator InvulnerableFrames()
@@ -226,7 +251,10 @@ public class Player : MonoBehaviour
 
     void UIElements()
     {
-        healthText.text = currentHealth.ToString();
+        if(healthText  != null)
+        {
+            healthText.text = currentHealth.ToString();
+        }
     }
 
     void ShootingTimer()
@@ -248,7 +276,7 @@ public class Player : MonoBehaviour
 
         if (vertical == -1 && velocity < 0.01f)
         {
-            rb.velocity = Vector3.zero;
+            rb.linearVelocity = Vector3.zero;
         }
     }
 
@@ -303,7 +331,7 @@ public class Player : MonoBehaviour
 
     void CameraSizeChange()
     {
-        Camera.main.orthographicSize = startingCamSize + rb.velocity.magnitude;
+        Camera.main.orthographicSize = startingCamSize + rb.linearVelocity.magnitude;
 
         if(Camera.main.orthographicSize >= 10f)
         {
@@ -349,16 +377,22 @@ public class Player : MonoBehaviour
     public void TripleShotsActive()
     {
         tripleShotActive = true;
+        PowerUpText.text = "Triple Shot";
+        StartCoroutine(ActivatePowerupText());
     }
 
     public void EnergyShieldActive()
     {
         shieldActive = true;
+        PowerUpText.text = "Energy Shield";
+        StartCoroutine(ActivatePowerupText());
     }
 
     public void PotatoBomb()
     {
         hasPotatoBomb = true;
+        PowerUpText.text = "Potato Nuke";
+        StartCoroutine(ActivatePowerupText());
     }
 
     void ActivatePotatoBomb()
@@ -375,6 +409,13 @@ public class Player : MonoBehaviour
 
         else
             return;
+    }
+
+    public IEnumerator ActivatePowerupText()
+    {
+        PowerUpText.enabled = true;
+        yield return new WaitForSeconds(3f);
+        PowerUpText.enabled = false;
     }
 
     void SetPivots()

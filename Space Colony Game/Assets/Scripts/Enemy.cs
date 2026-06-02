@@ -27,8 +27,12 @@ public class Enemy : MonoBehaviour
 
     void Update()
     {
-        Movement();
         AI();
+    }
+
+    private void FixedUpdate()
+    {
+        Movement();
         RotateToPlayer();
     }
 
